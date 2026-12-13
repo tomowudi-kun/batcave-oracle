@@ -1,0 +1,57 @@
+name: Console JSON binding isolated regression
+on:
+  push:
+    branches: ['lab/console-json-regression-v1']
+permissions:
+  contents: read
+jobs:
+  synthetic-postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: synthetic-test-only
+          POSTGRES_DB: console_json_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run isolated driver regression (no production access)
+        env:
+          TEST_DATABASE_URL: postgresql://postgres:synthetic-test-only@localhost:5432/console_json_test
+          BATCAVE_DISPOSABLE_TEST: 'yes'
+        run: |
+          npm install --no-save --ignore-scripts --no-package-lock postgres@3.4.5
+          cat > console-regression.mjs <<'JS'
+          import postgres from 'postgres';
+          import assert from 'node:assert/strict';
+          const uri = new URL(process.env.TEST_DATABASE_URL ?? '');
+          assert.equal(process.env.BATCAVE_DISPOSABLE_TEST,'yes');
+          assert.ok(['localhost','127.0.0.1','[::1]'].includes(uri.hostname));
+          assert.equal(uri.pathname,'/console_json_test');
+          const sql = postgres(uri.href,{prepare:false,max:1,connect_timeout:5,idle_timeout:4});
+          const command={kind:'task',operation:'review',target:'synthetic fixture',risk:'low',acceptance_test:'synthetic only',review_required:true,execution_authorized:false};
+          try {
+            await sql`CREATE TEMP TABLE console_draft_fixture (id serial primary key, source_message text not null, interpreted_intent jsonb not null CHECK (jsonb_typeof(interpreted_intent)='object'), risk_level text not null, state text not null default 'draft', execution_authorized boolean not null default false, requires_independent_review boolean not null default true, dispatched_at timestamptz)`;
+            await assert.rejects(sql`INSERT INTO console_draft_fixture (source_message,interpreted_intent,risk_level) VALUES (${'synthetic review'},${JSON.stringify(command)}::jsonb,${command.risk})`, e=>e.code==='23514');
+            const [row]=await sql`INSERT INTO console_draft_fixture (source_message,interpreted_intent,risk_level) VALUES (${'synthetic review'},${sql.json(command)}::jsonb,${command.risk}) RETURNING interpreted_intent,jsonb_typeof(interpreted_intent) AS intent_type,state,execution_authorized,requires_independent_review,dispatched_at`;
+            assert.deepEqual(row.interpreted_intent,command);
+            assert.equal(row.intent_type,'object');
+            assert.equal(row.state,'draft');
+            assert.equal(row.execution_authorized,false);
+            assert.equal(row.requires_independent_review,true);
+            assert.equal(row.dispatched_at,null);
+            const [count]=await sql`SELECT count(*)::int AS n FROM console_draft_fixture`;
+            assert.equal(count.n,1);
+            console.log('LAB_PASS: exact driver binding, object CHECK, one non-authorizing synthetic draft');
+          } finally {await sql.end();}
+          JS
+          node console-regression.mjs
