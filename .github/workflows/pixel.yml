@@ -1,0 +1,27 @@
+name: Build Android alert review
+on:
+  push:
+    branches: [pixel-alerts-v1]
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          if [ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" ] || [ ! -f "$ANDROID_HOME/build-tools/35.0.0/d8" ]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
+          fi
+          bash build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Pixel-alerts
+          path: |
+            Batcave-Alerts.apk
+            SHA256SUMS
+          retention-days: 3
+          if-no-files-found: error
