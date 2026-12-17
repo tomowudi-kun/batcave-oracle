@@ -1,4 +1,4 @@
-package app.batcave.alerts;
+package app.batcave.pocket;
 import android.app.*;
 import android.os.*;
 import android.widget.*;
@@ -9,14 +9,15 @@ import android.net.Uri;
 import android.database.Cursor;
 import java.text.DateFormat;
 public class Main extends Activity {
- Store db; LinearLayout root;
+ Pocket pocket; Store db; LinearLayout root;
  static final int MINT=0xffadf4c2,WHITE=0xffe7f6eb;
  @Override public void onCreate(Bundle state){
   super.onCreate(state);getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
-  db=Store.of(this);ScrollView scroll=new ScrollView(this);
+  db=Store.of(this);pocket=new Pocket(this);ScrollView scroll=new ScrollView(this);
   scroll.setBackgroundColor(0xff0c201a);root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);
   root.setPadding(35,105,35,140);scroll.addView(root);setContentView(scroll);
  }
+ protected void onActivityResult(int req,int result,Intent data){super.onActivityResult(req,result,data);if(result==RESULT_OK&&data!=null)pocket.receive(req,data.getData());}
  public void onResume(){super.onResume();render();}
  TextView label(String s,int size,int color){
   TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);t.setPadding(6,15,6,12);root.addView(t);return t;
@@ -46,12 +47,13 @@ public class Main extends Activity {
   if(Build.VERSION.SDK_INT>=33&&!getSystemService(NotificationManager.class).areNotificationsEnabled())
    button("Allow private count reminders",()->requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},9));
   button("Refresh active notifications",()->{if(Listener.live!=null&&enabled)Listener.live.rescan();else toast("Enable review and notification access first");render();});
+  pocket.draw();
   button("Review missed text",()->{
    EditText text=new EditText(this);text.setHint("Paste one message, without codes");text.setMinLines(2);text.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
    new AlertDialog.Builder(this).setTitle("Local review").setView(text).setNegativeButton("Cancel",null)
    .setPositiveButton("Filter",(d,w)->{int n=db.add("Manual • pasted",text.getText().toString(),System.currentTimeMillis()/86400000L*86400000L);toast(n>0?"Saved for review":n==0?"Already reviewed today":"No match or sensitive text excluded");render();}).show();
   });
-  button("Pause and erase queue",()->new AlertDialog.Builder(this).setMessage("Erase local reviews and duplicate history? Source messages stay on your phone.").setNegativeButton("Cancel",null).setPositiveButton("Erase",(d,w)->{p.edit().clear().apply();db.clearItems();render();}).show());
+  button("Pause and erase queue",()->new AlertDialog.Builder(this).setMessage("Erase local history, pairing, reviews and duplicate history? Source messages stay on your phone.").setNegativeButton("Cancel",null).setPositiveButton("Erase",(d,w)->{p.edit().clear().apply();db.clearItems();db.getWritableDatabase().execSQL("DROP TABLE IF EXISTS history");render();}).show());
   try(Cursor c=db.rows()){
    label("Pending · "+c.getCount(),21,MINT);
    while(c.moveToNext()){

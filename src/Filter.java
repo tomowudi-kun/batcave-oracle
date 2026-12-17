@@ -1,4 +1,4 @@
-package app.batcave.alerts;
+package app.batcave.pocket;
 import java.text.Normalizer;
 import java.util.Locale;
 import java.util.regex.Pattern;
@@ -18,7 +18,7 @@ public class Filter {
   return null;
  }
  static String excerpt(String raw){
-  String s=tidy(raw).replaceAll("(?i)(https?://|www\\.)\\S+","[link]").replaceAll("(?<!\\d)(?:\\+?1[ .-]?)?\\(?\\d{3}\\)?[ .-]?\\d{3}[ .-]?\\d{4}(?!\\d)","[phone]").replaceAll("\\d{5,}","[number]");
+  String s=tidy(raw).replaceAll("(?i)(https?://|www\\.)\\S+","[link]").replaceAll("(?<!\\d)(?:\\+?1[ .-]?)?\\(?\\d{3}\\)?[ .-]?\\d{3}[ .-]?\\d{4}(?!\\d)","[phone]").replaceAll("\\d{4,}","[number]");
   return s.length()>380?s.substring(0,380)+"…":s;
  }
  static String id(String sender,String raw,long timestamp){

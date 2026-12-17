@@ -1,7 +1,7 @@
 name: Build Android alert review
 on:
   push:
-    branches: [pixel-alerts-v1]
+    branches: [pixel-pocket-v1]
 permissions:
   contents: read
 jobs:
@@ -19,9 +19,9 @@ jobs:
           bash build.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: Pixel-alerts
+          name: Pixel-pocket
           path: |
-            Batcave-Alerts.apk
+            Batcave-Pocket.apk
             SHA256SUMS
           retention-days: 3
           if-no-files-found: error
