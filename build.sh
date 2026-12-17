@@ -10,7 +10,7 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 mkdir "$work/classes" "$work/dex"
 java src/Filter.java
-javac -encoding UTF-8 -source 8 -target 8 -bootclasspath "$platform" -d "$work/classes" src/*.java
+javac -encoding UTF-8 --release 8 -classpath "$platform" -d "$work/classes" src/*.java
 jar cf "$work/classes.jar" -C "$work/classes" .
 "$bt/d8" --min-api 30 --lib "$platform" --output "$work/dex" "$work/classes.jar"
 "$bt/aapt2" link -I "$platform" --manifest AndroidManifest.xml -o "$work/base.apk"
