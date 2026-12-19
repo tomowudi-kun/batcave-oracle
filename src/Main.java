@@ -25,7 +25,7 @@ public class Main extends Activity {
  void button(String title,Runnable run){
   Button b=new Button(this);b.setText(title);b.setAllCaps(false);b.setOnClickListener(v->run.run());root.addView(b);
  }
- void open(Intent intent){try{startActivity(intent);}catch(ActivityNotFoundException e){toast("No compatible app found");}}
+ void open(Intent intent){try{startActivity(intent);}catch(ActivityNotFoundException | SecurityException e){toast("No compatible app found");}}
  void toast(String t){Toast.makeText(this,t,Toast.LENGTH_LONG).show();}
  String time(long ms){return ms==0?"None recorded":DateFormat.getDateTimeInstance(DateFormat.SHORT,DateFormat.SHORT).format(ms);}
  void render(){
@@ -56,25 +56,44 @@ public class Main extends Activity {
   button("Pause and erase queue",()->new AlertDialog.Builder(this).setMessage("Erase local history, pairing, reviews and duplicate history? Source messages stay on your phone.").setNegativeButton("Cancel",null).setPositiveButton("Erase",(d,w)->{p.edit().clear().apply();db.clearItems();db.getWritableDatabase().execSQL("DROP TABLE IF EXISTS history");render();}).show());
   try(Cursor c=db.rows()){
    label("Pending · "+c.getCount(),21,MINT);
+   label("Copy uses the displayed excerpt. Add to calendar opens an editor with a short title. Choose the date and time before saving.",14,WHITE);
    while(c.moveToNext()){
     String key=c.getString(0),kind=c.getString(2),sender=c.getString(3),body=c.getString(4);
     label(kind+" · "+(sender.equals("Manual • pasted")?"Pasted manually":time(c.getLong(1))),15,MINT);
     label(sender+"\n"+body,16,WHITE);
-    button("Check original in Messages",()->{Intent i=getPackageManager().getLaunchIntentForPackage("com.google.android.apps.messaging");if(i!=null)open(i);else toast("Open Google Messages to check the original");});
-    button("Check calendar",()->open(new Intent(Intent.ACTION_VIEW,Uri.parse("content://com.android.calendar/time/"+System.currentTimeMillis()))));
-    if(kind.equals("Appointment"))button("Prepare calendar entry",()->{
-     EditText title=new EditText(this);title.setHint("Enter a short event title");
-     new AlertDialog.Builder(this).setTitle("Check for an existing event first").setMessage("Choose the correct date, time and calendar in the next screen. No message text is included.").setView(title).setNegativeButton("Cancel",null).setPositiveButton("Open editor",(d,w)->{
-      String t=title.getText().toString().trim();if(!t.isEmpty())open(new Intent(Intent.ACTION_INSERT,CalendarContract.Events.CONTENT_URI).putExtra(CalendarContract.Events.TITLE,t));
-     }).show();
-    });
-    button("Copy follow-up for Batcave",()->{
-     EditText f=new EditText(this);f.setHint("Short title, without private details");
-     new AlertDialog.Builder(this).setTitle("Copy your own title").setMessage("Paste into Planner in the Command Center. The original message stays here.").setView(f).setNegativeButton("Cancel",null).setPositiveButton("Copy title",(d,w)->{
-      String t=f.getText().toString().trim();if(t.isEmpty())return;
-      ClipData clip=ClipData.newPlainText("Task",t);PersistableBundle extras=new PersistableBundle();extras.putBoolean("android.content.extra.IS_SENSITIVE",true);clip.getDescription().setExtras(extras);
+    button("Copy message",()->{
+     try{
+      ClipData clip=ClipData.newPlainText("Message",body);
+      PersistableBundle extras=new PersistableBundle();
+      extras.putBoolean("android.content.extra.IS_SENSITIVE",true);
+      clip.getDescription().setExtras(extras);
       getSystemService(android.content.ClipboardManager.class).setPrimaryClip(clip);
-     }).show();
+      toast("Displayed message copied");
+     }catch(RuntimeException e){toast("Could not copy. Open Google Messages to copy the original.");}
+    });
+    button("Add to calendar",()->{
+     String title=body.toLowerCase(java.util.Locale.ROOT).matches("(?s).*\\b(bill|invoice|balance|payment|overdue)\\b.*")?"Check bill":kind.equals("Appointment")?"Appointment":"Review reminder";
+     open(new Intent(Intent.ACTION_INSERT,CalendarContract.Events.CONTENT_URI).putExtra(CalendarContract.Events.TITLE,title));
+    });
+    final long observed=c.getLong(1);
+    button("Push to Scheduler",()->{
+     final String pair=p.getString("pair","");
+     if(pair.isEmpty()){toast("Pair with Command Center first");return;}
+     final String ticket=java.util.UUID.nameUUIDFromBytes(key.getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString();
+     new AlertDialog.Builder(this).setTitle("Push to Scheduler?")
+      .setMessage("Only this excerpt, category and message time go to your private Batcave Inbox and Agenda. No calendar event or sharing.\n\n"+body)
+      .setNegativeButton("Cancel",null)
+      .setPositiveButton("Push",(dialog,which)->pocket.task(()->{
+       if(!pair.equals(p.getString("pair","")))return "Pairing changed. Nothing sent.";
+       try{Sync.send(pair,ticket,kind,body,observed);}
+       catch(IllegalArgumentException rejected){return "Not accepted. Check pairing and sensitive text. No event created.";}
+       catch(Exception ex){return "Delivery unconfirmed. Check Agenda before retrying. Retrying this item uses the same receipt.";}
+       return "Scheduler received this reminder · "+ticket.substring(0,8)+"\nOpen Agenda → Refresh alerts. Previously reviewed items remain in Inbox. No event created.";
+      })).show();
+    });
+    button("Open Google Messages",()->{
+     Intent i=getPackageManager().getLaunchIntentForPackage("com.google.android.apps.messaging");
+     if(i!=null)open(i);else toast("Open Google Messages to check the original");
     });
     button("Mark reviewed",()->new AlertDialog.Builder(this).setMessage("Remove this excerpt from the review queue? This makes no calendar changes.").setNegativeButton("Keep",null).setPositiveButton("Reviewed",(d,w)->{db.closeItem(key);render();}).show());
    }

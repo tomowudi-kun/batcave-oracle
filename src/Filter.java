@@ -14,7 +14,7 @@ public class Filter {
   if(has(s,"cancel(?:led|ed|lation|ling|ing)?|called off"))return "Cancellation";
   if(has(s,"reschedul\\w*|postpon\\w*|moved (?:to|from)|new time|new date|time changed|running late|delayed|changed to|change of time"))return "Change";
   if(has(s,"appointments?|appt|visits?|meetings?|scheduled|therapy|reservation|doctor|check.in|dentist|consultation|arrive by|see you (?:on|at|tomorrow)"))return "Appointment";
-  if(has(s,"alert|warning|refill|prescription|ready for pick.?up|payment|invoice|balance|due|overdue|reminder|urgent|deadline|delivery|outage|action required|respond|confirm|reply|call back|please call|please bring|please complete|school closed|fraud|suspicious|renewal|expires|cita|recordatorio|vencimiento"))return "Alert";
+  if(has(s,"alert|bills?|billing|warning|refill|prescription|ready for pick.?up|payment|invoice|balance|due|overdue|reminder|urgent|deadline|delivery|outage|action required|respond|confirm|reply|call back|please call|please bring|please complete|school closed|fraud|suspicious|renewal|expires|cita|recordatorio|vencimiento"))return "Alert";
   return null;
  }
  static String excerpt(String raw){
@@ -28,10 +28,10 @@ public class Filter {
   }catch(Exception e){throw new IllegalStateException(e);}
  }
  public static void main(String[] args){
-  String[][] tests={{"Physical therapy visit tomorrow 10-11 please confirm","Appointment"},{"Your appt moved to Friday","Change"},{"Your appointment was canceled","Cancellation"},{"Rx ready for pickup","Alert"},{"Balance due tomorrow","Alert"},{"verification code 778922 payment",null},{"OTP 1234 alert",null},{"confirm security code 0904",null},{"Hey how are you?",null},{"Reminder: dentist at 2","Appointment"},{"Your visit is cancelled","Cancellation"}};
+  String[][] tests={{"Physical therapy visit tomorrow 10-11 please confirm","Appointment"},{"Your appt moved to Friday","Change"},{"Your appointment was canceled","Cancellation"},{"Rx ready for pickup","Alert"},{"Balance due tomorrow","Alert"},{"Your bill is ready","Alert"},{"verification code 778922 payment",null},{"OTP 1234 alert",null},{"confirm security code 0904",null},{"Hey how are you?",null},{"Reminder: dentist at 2","Appointment"},{"Your visit is cancelled","Cancellation"}};
   for(String[] t:tests)if(!java.util.Objects.equals(kind(t[0]),t[1]))throw new AssertionError(t[0]);
   if(!id("a","t",1).equals(id("a","t",1))||id("a","t",1).equals(id("a","t",2))||id("a","t",1).equals(id("b","t",1)))throw new AssertionError();
   if(excerpt("Call 555-222-3333 https://example.com").contains("555")||excerpt("www.example.com").contains("example"))throw new AssertionError();
-  System.out.println("PASS 11 routing cases, repeat identity, sender/time separation, URL and phone masking");
+  System.out.println("PASS 12 routing cases, repeat identity, sender/time separation, URL and phone masking");
  }
 }

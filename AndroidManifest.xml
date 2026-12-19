@@ -1,17 +1,17 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.batcave.pocket" android:versionCode="1" android:versionName="0.1">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.batcave.pocket75" android:versionCode="1" android:versionName="7.5">
  <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="35"/>
  <queries><package android:name="com.google.android.apps.messaging"/></queries>
  <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
  <uses-permission android:name="android.permission.INTERNET"/>
  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
- <application android:label="Batcave Pocket" android:allowBackup="false" android:usesCleartextTraffic="false" android:theme="@android:style/Theme.Material.NoActionBar">
-  <service android:name=".Sync" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE"/>
-  <activity android:name=".Files" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden" />
-  <activity android:name=".Main" android:exported="true" android:excludeFromRecents="true" android:windowSoftInputMode="adjustResize">
+ <application android:label="Batcave Pocket 7.5" android:allowBackup="false" android:usesCleartextTraffic="false" android:theme="@android:style/Theme.Material.NoActionBar">
+  <service android:name="app.batcave.pocket.Sync" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE"/>
+  <activity android:name="app.batcave.pocket.Files" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden" />
+  <activity android:name="app.batcave.pocket.Main" android:exported="true" android:excludeFromRecents="true" android:windowSoftInputMode="adjustResize">
    <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
   </activity>
-  <service android:name=".Listener" android:exported="false" android:label="Batcave Pocket" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+  <service android:name="app.batcave.pocket.Listener" android:exported="false" android:label="Batcave Pocket 7.5" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
    <intent-filter><action android:name="android.service.notification.NotificationListenerService"/></intent-filter>
   </service>
  </application>
